@@ -25,7 +25,10 @@ export interface PlaybackHost {
   readonly cards: ArmyCards;
   readonly log: GameLog;
   readonly names: GameNames;
+  /** The human playing alone, or NOBODY. */
   readonly me: number;
+  /** Whether a person at this computer plays that seat. */
+  isHuman(player: number): boolean;
   /** The live game state (already past the round being shown). */
   state(): ReadonlyGameState;
   /** The screen is still open. */
@@ -178,9 +181,10 @@ export class RoundPlayback {
       this.host.log.push(
         t('log.battle', this.host.names.subject(ev.winner), this.host.names.place(ev.node), powers, loot),
       );
-      const iLost = ev.captured.some((c) => this.isMine(c.army));
-      if (iLost && ev.winner !== this.host.me && ev.winner !== MERC) audio.voice(TAUNTS.win);
-      else if (ev.winner === this.host.me && ev.value >= PAINFUL_LOSS) audio.voice(TAUNTS.lose);
+      // Whoever beats a human gloats; a general badly beaten by a human complains.
+      const humanLost = ev.captured.some((c) => this.host.isHuman(this.host.state().armies[c.army].controller));
+      if (humanLost && ev.winner !== MERC) audio.voice(TAUNTS.win);
+      else if (!humanLost && this.host.isHuman(ev.winner) && ev.value >= PAINFUL_LOSS) audio.voice(TAUNTS.lose);
     },
 
     income: async (ev) => {

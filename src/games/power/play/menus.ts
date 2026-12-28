@@ -78,9 +78,16 @@ export function mainMenu(app: MenuApi): HTMLElement {
 }
 
 interface Rival {
+  /** A person at this computer (hot seat); the bot is kept in case they change their mind. */
+  human: boolean;
+  name: string;
   bot: string;
   level: BotLevel;
 }
+
+/** The rival picker's choice for a person; every other value is a bot's id. */
+const HUMAN = 'human';
+const MAX_NAME = 16;
 
 export function setupScreen(app: MenuApi): HTMLElement {
   const last = loadSetup();
@@ -94,9 +101,13 @@ export function setupScreen(app: MenuApi): HTMLElement {
     ),
   );
   let color = last?.players.find((p) => p.kind === 'human')?.armies[0] ?? 3;
-  const previous = last?.players.filter((p) => p.kind === 'ai') ?? [];
+  // The first seat is always a human's; the others may be too.
+  const previous = last?.players.slice(1) ?? [];
+  let myName = last?.players[0]?.name ?? '';
   const available = bots.list();
   const rivals: Rival[] = [0, 1, 2].map((i) => ({
+    human: previous[i]?.kind === 'human',
+    name: previous[i]?.kind === 'human' ? previous[i].name : '',
     bot: bots.has(previous[i]?.bot) ? previous[i].bot! : available[i].id,
     level: previous[i]?.level ?? 2,
   }));
@@ -110,10 +121,14 @@ export function setupScreen(app: MenuApi): HTMLElement {
 
   const root = h('div.menu');
   const build = (): Setup => {
-    // The human sits in the first seat, starting at the chosen colour.
+    // A human sits in the first seat, starting at the chosen colour.
     const [mine, ...theirs] = defaultSeating(mode, color);
-    const players: SeatConfig[] = [{ name: '', kind: 'human', armies: mine }];
+    const players: SeatConfig[] = [{ name: myName.trim(), kind: 'human', armies: mine }];
     theirs.forEach((armies, i) => {
+      if (rivals[i].human) {
+        players.push({ name: rivals[i].name.trim(), kind: 'human', armies });
+        return;
+      }
       const def = bots.get(rivals[i].bot);
       players.push({ name: def.name, kind: 'ai', armies, bot: def.id, level: rivals[i].level });
     });
@@ -124,9 +139,22 @@ export function setupScreen(app: MenuApi): HTMLElement {
       h('span.army-tag', { style: `--fill:${ARMY_COLORS[a].fill};--ink:${ARMY_COLORS[a].ink}` }, armyName(a)),
     );
 
+  const nameInput = (value: string, human: number, onName: (name: string) => void) =>
+    h('input.name', {
+      type: 'text',
+      value,
+      maxLength: MAX_NAME,
+      placeholder: t('player.default', human),
+      'aria-label': `${t('setup.name')}: ${t('player.default', human)}`,
+      oninput: (e: Event) => onName((e.target as HTMLInputElement).value),
+    });
+
   const render = () => {
+    // Redrawn from scratch: stay where the player had scrolled to.
+    const { scrollTop } = root;
     clear(root);
     const setup = build();
+    const hotSeat = setup.players.filter((p) => p.kind === 'human').length > 1;
     const used = new Set(setup.players.flatMap((p) => p.armies));
     const merc = ARMY_IDS.filter((a) => !used.has(a));
     const rivalRows = setup.players.slice(1).map((p, i) => {
@@ -136,14 +164,26 @@ export function setupScreen(app: MenuApi): HTMLElement {
         {
           onchange: (e: Event) => {
             const id = (e.target as HTMLSelectElement).value;
+            rivals[i].human = id === HUMAN;
+            if (rivals[i].human) return render();
             const other = rivals.findIndex((r, j) => j !== i && r.bot === id);
             if (other >= 0) rivals[other].bot = rivals[i].bot;
             rivals[i].bot = id;
             render();
           },
         },
-        ...available.map((d) => h('option', { value: d.id, selected: d.id === rivals[i].bot }, d.name)),
+        h('option', { value: HUMAN, selected: rivals[i].human }, t('setup.human')),
+        ...available.map((d) =>
+          h('option', { value: d.id, selected: !rivals[i].human && d.id === rivals[i].bot }, d.name),
+        ),
       );
+      if (p.kind === 'human') {
+        const nth = setup.players.slice(0, i + 2).filter((x) => x.kind === 'human').length;
+        const name = nameInput(rivals[i].name, nth, (value) => {
+          rivals[i].name = value;
+        });
+        return h('div.rival', null, h('div.rival-head', null, ...armies(p.armies), pickBot, name));
+      }
       const pickLevel =
         def.levels === false
           ? null
@@ -209,7 +249,7 @@ export function setupScreen(app: MenuApi): HTMLElement {
             ),
           ),
         ),
-        h('h3', null, t('setup.color')),
+        h('h3', null, t(hotSeat ? 'setup.color1' : 'setup.color')),
         h(
           'div.seg',
           null,
@@ -229,9 +269,23 @@ export function setupScreen(app: MenuApi): HTMLElement {
           ),
         ),
         mode === 2
-          ? h('p.muted', null, t('setup.yourArmies', setup.players[0].armies.map(armyName).join(' + ')))
+          ? h(
+              'p.muted',
+              null,
+              t(hotSeat ? 'setup.armies1' : 'setup.yourArmies', setup.players[0].armies.map(armyName).join(' + ')),
+            )
+          : null,
+        hotSeat
+          ? h(
+              'div.my-name',
+              null,
+              nameInput(myName, 1, (value) => {
+                myName = value;
+              }),
+            )
           : null,
         h('h3', null, t('setup.rivals')),
+        h('p.muted.hot-seat', null, t(hotSeat ? 'setup.hotSeatOn' : 'setup.hotSeat')),
         ...rivalRows,
         merc.length ? h('p.muted', null, t('setup.merc', merc.map(armyName).join(', '))) : null,
         h('h3', null, t('setup.rulesBox')),
@@ -280,6 +334,7 @@ export function setupScreen(app: MenuApi): HTMLElement {
         ),
       ),
     );
+    root.scrollTop = scrollTop;
   };
   render();
   return root;

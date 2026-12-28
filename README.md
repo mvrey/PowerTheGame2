@@ -66,7 +66,8 @@ Commands: `npm test`, `npm run typecheck`, `npm run lint`, `npm run format`, `np
 
 ## Edition 1: Power, the browser game
 
-You can also play Power yourself, in Spanish or English, against the built-in generals. It is
+You can also play Power yourself, in Spanish or English, against the built-in generals or with
+friends at the same computer (hot seat). It is
 the best way to get a feel for the game before writing a bot.
 
 ### Play it
@@ -97,9 +98,13 @@ under **How to play**.
   or 2 (two allied armies each).
 - **Rivals**: six generals with different temperaments, each at one of three levels
   (Recruit, Captain, General), plus the example bots.
+- **Hot seat**: choose *Human* for any rival to share the computer, up to four people, with bots in
+  the other seats. Everyone gives orders in secret, one after another and each on their own clock;
+  the board is covered while the computer changes hands, and the round is played once all are in.
 - **Clocks**: the official 3-minute order clock and 2-hour game limit, both optional.
 
-The game saves itself at the start of every round.
+The game saves itself at the start of every round (in a hot seat game, orders handed in for an
+unfinished round are not saved).
 
 ### Maps
 

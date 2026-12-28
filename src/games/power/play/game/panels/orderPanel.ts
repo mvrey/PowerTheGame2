@@ -12,6 +12,9 @@ export interface PlayedOrder {
 }
 
 export interface PlanningSheet {
+  title: string;
+  /** The text of the button that hands in the orders. */
+  submitLabel: string;
   orders: readonly Order[];
   max: number;
   describe(order: Order): string;
@@ -38,9 +41,7 @@ export class OrderPanel {
   /** The human's orders while planning: one slot per order allowed. */
   showPlanning(m: PlanningSheet): void {
     this.clear();
-    this.sheetEl.append(
-      h('h3', null, t('game.orders'), h('span.count', null, t('game.ordersLeft', m.orders.length, m.max))),
-    );
+    this.sheetEl.append(h('h3', null, m.title, h('span.count', null, t('game.ordersLeft', m.orders.length, m.max))));
     const list = h('ol.orders');
     m.orders.forEach((o, i) => {
       list.append(
@@ -59,7 +60,7 @@ export class OrderPanel {
     this.actionsEl.append(
       h('button.btn', { disabled: !m.orders.length, onclick: m.onUndo }, t('game.undo')),
       h('button.btn', { disabled: !m.orders.length, onclick: m.onClear }, t('game.clearAll')),
-      h('button.btn.primary.wide', { onclick: m.onSubmit }, t('game.submit')),
+      h('button.btn.primary.wide', { onclick: m.onSubmit }, m.submitLabel),
     );
   }
 

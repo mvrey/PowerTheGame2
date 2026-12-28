@@ -37,7 +37,8 @@ interface Targeting {
 
 export interface PlanningDeps {
   match: Match;
-  me: number;
+  /** The human giving orders now. */
+  me(): number;
   board: BoardView;
   names: GameNames;
   popover: Popover;
@@ -45,6 +46,8 @@ export interface PlanningDeps {
   isPlanning(): boolean;
   /** The human may give orders now. */
   canGiveOrders(): boolean;
+  /** The text of the button that hands in the orders. */
+  submitLabel(): string;
   /** The orders or the selection changed: redraw. */
   changed(): void;
   /** Stops the clocks while a dialog is open. */
@@ -59,12 +62,12 @@ export class PlanningController {
   private targeting: Targeting | null = null;
 
   constructor(private readonly deps: PlanningDeps) {
-    this.sheet = new OrderSheet(deps.match.state, deps.me);
+    this.sheet = new OrderSheet(deps.match.state, deps.me());
   }
 
-  /** A blank sheet for a new round. */
+  /** A blank sheet for a new round, or for the next human. */
   reset(): void {
-    this.sheet = new OrderSheet(this.deps.match.state, this.deps.me);
+    this.sheet = new OrderSheet(this.deps.match.state, this.deps.me());
     this.selection = null;
     this.targeting = null;
   }
@@ -239,7 +242,7 @@ export class PlanningController {
     if (this.targeting) return t('hint.target');
     if (this.selection)
       return t('hint.dest', pieceName(this.selection.type), this.deps.names.place(this.selection.from));
-    if (this.orders.length >= this.maxOrders) return t('hint.full');
+    if (this.orders.length >= this.maxOrders) return t('hint.full', this.deps.submitLabel());
     return this.deps.match.state.mode === 3 ? t('hint.idleMerc') : t('hint.idle');
   }
 
@@ -258,7 +261,7 @@ export class PlanningController {
     let otherActions = 0;
     let anyPiece = false;
     for (const a of ARMY_IDS) {
-      if (!this.draft.armies[a].alive || !mayCommand(this.draft, this.deps.me, a)) continue;
+      if (!this.draft.armies[a].alive || !mayCommand(this.draft, this.deps.me(), a)) continue;
       const here = PIECE_TYPES.filter((type) => this.countAt(a, type, node) > 0);
       if (!here.length) continue;
       anyPiece = true;
