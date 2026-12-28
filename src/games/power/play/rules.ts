@@ -71,6 +71,7 @@ const ES: Section[] = [
     items: [
       'Dos jugadores: cada uno dirige dos ejércitos vecinos, con 5 órdenes por ejército y 6 minutos. Sus fuerzas suman en combate pero no se mezclan en los canjes. Hay que capturar las dos banderas.',
       'Tres jugadores: el cuarto ejército es mercenario. Cualquiera puede gastar sus órdenes en moverlo; si dos jugadores mandan la misma pieza a sitios distintos, no se mueve. Sus capturas van a la Reserva mercenaria.',
+      'Varios en un ordenador: elige «Humano» en los rivales al crear la partida. Os turnáis para dar las órdenes en secreto, cada uno con su reloj, y se ejecutan cuando todos las han entregado.',
     ],
   },
   {
@@ -148,6 +149,7 @@ const EN: Section[] = [
     items: [
       'Two players: each commands two neighbouring armies, with 5 orders per army and 6 minutes. Their forces add up in combat but cannot be mixed in trades. Both flags must be captured.',
       'Three players: the fourth army is mercenary. Anyone may spend orders moving it; if two players send the same piece to different places it stays put. Its captures go to the mercenary Reserve.',
+      'Several people, one computer: choose "Human" for the rivals when you set up the game. You take turns giving orders in secret, each on your own clock, and they are carried out once everybody has handed them in.',
     ],
   },
   {

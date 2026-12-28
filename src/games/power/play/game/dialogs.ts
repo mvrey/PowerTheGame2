@@ -58,11 +58,21 @@ export function openPauseMenu(o: PauseMenuOptions): void {
   handle.el.classList.add('stack');
 }
 
-/** The human is out: watch the bots play on, or skip to the result. */
-export function showEliminatedDialog(onWatch: () => void, onEnd: () => void): void {
+/** Some of the people sharing the computer are out, and the others play on. */
+export function showPlayersOutDialog(names: string[], onContinue: () => void): void {
   modal(
-    t('dead.title'),
-    [h('p', null, t('dead.text'))],
+    t('dead.someTitle', names.join(', ')),
+    [h('p', null, t('dead.someText'))],
+    [{ label: t('dead.continue'), primary: true, action: onContinue }],
+    { dismissable: false },
+  );
+}
+
+/** No human is left (`several` shared the computer): watch the bots play on, or skip to the result. */
+export function showEliminatedDialog(several: boolean, onWatch: () => void, onEnd: () => void): void {
+  modal(
+    t(several ? 'dead.allTitle' : 'dead.title'),
+    [h('p', null, t(several ? 'dead.allText' : 'dead.text'))],
     [
       { label: t('dead.watch'), action: onWatch },
       { label: t('dead.end'), primary: true, action: onEnd },
@@ -73,7 +83,8 @@ export function showEliminatedDialog(onWatch: () => void, onEnd: () => void): vo
 
 export interface GameOverOptions {
   state: ReadonlyGameState;
-  me: number;
+  /** The seats played by people. */
+  humans: readonly number[];
   elapsedMs: number;
   playerName(player: number): string;
   subject(player: number): string;
@@ -95,13 +106,15 @@ const STAT_COLUMNS = [
 /** The result and every player's statistics. */
 export function showGameOverDialog(o: GameOverOptions): void {
   const s = o.state;
-  const won = s.winners.includes(o.me);
+  const won = s.winners.some((p) => o.humans.includes(p));
   const title = !s.winners.length
     ? t('over.nobody')
     : won
       ? s.winners.length > 1
         ? t('over.draw')
-        : t('over.win')
+        : o.humans.length > 1
+          ? t('over.winner', o.playerName(s.winners[0]))
+          : t('over.win')
       : t('over.lose');
   const names = s.winners.map((p) => o.subject(p)).join(', ');
   const reason = !s.winners.length ? '' : s.endReason === 'time' ? t('over.byTime', names) : t('over.byFlags', names);

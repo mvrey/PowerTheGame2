@@ -15,7 +15,7 @@ export interface Settings {
   hints: boolean;
 }
 
-/** Who sits in a seat: the person at this computer, or a bot from the registry. */
+/** Who sits in a seat: a person at this computer (several take turns: hot seat), or a bot from the registry. */
 export interface SeatConfig extends PlayerConfig {
   kind: 'human' | 'ai';
   /** Registry id of the bot playing an 'ai' seat. */

@@ -7,7 +7,7 @@ import { PowerState, powerGame } from '../module/game';
 import { PowerAction } from '../module/schema';
 import { BoardView } from '../play/boardView';
 import { clear, h } from '../play/dom';
-import { GameNames } from '../play/game/names';
+import { GameNames, NOBODY } from '../play/game/names';
 import { ArmyCards } from '../play/game/panels/armyCards';
 import { GameLog } from '../play/game/panels/gameLog';
 import { OrderPanel } from '../play/game/panels/orderPanel';
@@ -62,7 +62,7 @@ class PowerReplayRenderer implements ReplayRenderer {
         },
         board: this.boardOf(),
       },
-      -1,
+      NOBODY,
       replay.bots.map((b) => b.name),
     );
     this.tooltip = new NodeTooltip(this.names);
@@ -77,7 +77,8 @@ class PowerReplayRenderer implements ReplayRenderer {
         cards: this.cards,
         log: this.log,
         names: this.names,
-        me: -1,
+        me: NOBODY,
+        isHuman: () => false,
         state: game,
         isAlive: () => this.root !== null,
         isPaused: () => false,
@@ -168,7 +169,7 @@ class PowerReplayRenderer implements ReplayRenderer {
     this.cards.render({
       view,
       state: game,
-      me: -1,
+      me: NOBODY,
       canGiveOrders: false,
       activePlayer: this.playback?.activePlayer ?? -1,
       referee: game.referee,
